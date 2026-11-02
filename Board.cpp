@@ -1,7 +1,9 @@
-//
-// Created by ruizi on 11/1/2026.
-//
-
+/**
+* Final Project: Checkers
+ * CSC 2210-002
+ * Isabella Ruiz
+ * Sahej Kaur
+ **/
 #include "Board.h"
 
 void Board::initialize() {

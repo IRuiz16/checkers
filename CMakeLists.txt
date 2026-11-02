@@ -3,7 +3,7 @@ project(checkers)
 
 set(CMAKE_CXX_STANDARD 20)
 
-add_executable(checkers main.cpp
+add_executable(checkers
         Board.cpp
         Board.h
         Game.cpp
@@ -11,4 +11,6 @@ add_executable(checkers main.cpp
         Piece.cpp
         Piece.h
         Player.cpp
-        Player.h)
+        Player.h
+        main.cpp
+        main.h)
