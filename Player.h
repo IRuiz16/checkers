@@ -8,17 +8,18 @@
 #ifndef CHECKERS_PLAYER_H
 #define CHECKERS_PLAYER_H
 #include <string>
+#include "Color.h"
 
 
 class Player {
 public:
     std::string getName();
-    char getColor();
+    Color getColor();
     bool hasMoves();
 
 private:
     std::string name;
-    char color;
+    Color color = WHITE;
 };
 
 

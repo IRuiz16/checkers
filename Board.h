@@ -15,7 +15,7 @@ public:
     void initialize();
     void display();
     bool isValidMove(Piece &piece, int newRow, int newCol);
-    bool movePiece(char color, int row, int col);
+    bool movePiece(Color color, int row, int col);
 
 private:
     static const int BOARD_SIZE = 8;

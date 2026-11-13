@@ -8,20 +8,22 @@
 #ifndef CHECKERS_PIECE_H
 #define CHECKERS_PIECE_H
 
+#include "Color.h"
+
 
 class Piece {
 public:
-    Piece(int row, int col, bool isKing);
+    Piece(int row, int col, bool isKing, Color color);
     bool isKing();
     void promote();
-    char getColor();
+    Color getColor();
     int getRow();
     int getCol();
 
 private:
     int row_;
     int col_;
-    char color_;
+    Color color_;
     bool isKing_;
 };
 

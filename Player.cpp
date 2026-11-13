@@ -10,7 +10,8 @@
 std::string Player::getName() {
 }
 
-char Player::getColor() {
+Color Player::getColor() {
+    return color;
 }
 
 bool Player::hasMoves() {

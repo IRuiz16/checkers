@@ -18,10 +18,10 @@ bool Board::isValidMove(Piece &piece, int newRow, int newCol) {
     int col = piece.getCol(); // |
     // will need to validate move but will need to knwo which piece it is
     // piece will determine what move is valid
-    if (row) {
-
+    if (piece.getColor() == WHITE) {
+        
     }
 }
 
-bool Board::movePiece(char color, int row, int col) {
+bool Board::movePiece(Color color, int row, int col) {
 }

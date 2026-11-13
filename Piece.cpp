@@ -7,10 +7,11 @@
 
 #include "Piece.h"
 
-Piece::Piece(int row, int col, bool isKing) {
+Piece::Piece(int row, int col, bool isKing, Color color) {
     this->row_ = row;
     this->col_ = col;
     this->isKing_ = isKing;
+    this->color_ = color;
 }
 
 bool Piece::isKing() {
@@ -24,7 +25,7 @@ void Piece::promote() {
     }
 }
 
-char Piece::getColor() {
+Color Piece::getColor() {
     return color_;
 }
 
