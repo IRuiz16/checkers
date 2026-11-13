@@ -11,14 +11,18 @@
 
 class Piece {
 public:
+    Piece(int row, int col, char color);
+
     bool isKing();
     void promote();
     char getColor();
+    int getRow();
+    int getCol();
 
 private:
     int row;
     int col;
-    char color;
+    char color;   // 'R' = Red player's piece, 'W' = White player's piece
     bool king;
 };
 
