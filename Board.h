@@ -14,11 +14,12 @@ class Board {
 public:
     void initialize();
     void display();
-    bool isValidMove();
-    bool movePiece();
+    bool isValidMove(Piece &piece, int newRow, int newCol);
+    bool movePiece(char color, int row, int col);
 
 private:
-    Piece* grid[8][8];
+    static const int BOARD_SIZE = 8;
+    Piece* grid[BOARD_SIZE][BOARD_SIZE];
 };
 
 

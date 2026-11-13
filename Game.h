@@ -13,8 +13,10 @@
 
 class Game {
 public:
+    Game();
+    ~Game();
     void startGame();
-    void makeMove();
+    void makeMove(Player player);
     bool checkWinner();
 
 private:

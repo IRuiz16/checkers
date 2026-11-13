@@ -11,15 +11,18 @@
 
 class Piece {
 public:
+    Piece(int row, int col, bool isKing);
     bool isKing();
     void promote();
     char getColor();
+    int getRow();
+    int getCol();
 
 private:
-    int row;
-    int col;
-    char color;
-    bool king;
+    int row_;
+    int col_;
+    char color_;
+    bool isKing_;
 };
 
 

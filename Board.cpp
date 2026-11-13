@@ -5,6 +5,7 @@
  * Sahej Kaur
  **/
 #include "Board.h"
+#include "Piece.h"
 
 void Board::initialize() {
 }
@@ -12,8 +13,15 @@ void Board::initialize() {
 void Board::display() {
 }
 
-bool Board::isValidMove() {
+bool Board::isValidMove(Piece &piece, int newRow, int newCol) {
+    int row = piece.getRow(); // -->
+    int col = piece.getCol(); // |
+    // will need to validate move but will need to knwo which piece it is
+    // piece will determine what move is valid
+    if (row) {
+
+    }
 }
 
-bool Board::movePiece() {
+bool Board::movePiece(char color, int row, int col) {
 }

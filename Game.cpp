@@ -6,11 +6,19 @@
  **/
 
 #include "Game.h"
+#include <iostream>
 
-void Game::startGame() {
+Game::Game() {
 }
 
-void Game::makeMove() {
+Game::~Game() {
+}
+
+void Game::startGame() {
+    std::cout << "Player with darker pieces start" << std::endl;
+}
+
+void Game::makeMove(Player player) {
 }
 
 bool Game::checkWinner() {
