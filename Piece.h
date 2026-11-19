@@ -8,23 +8,23 @@
 #ifndef CHECKERS_PIECE_H
 #define CHECKERS_PIECE_H
 
-#include "Color.h"
-
 
 class Piece {
 public:
-    Piece(int row, int col, bool isKing, Color color);
+    Piece(int row, int col, char color);
+
     bool isKing();
     void promote();
-    Color getColor();
+    char getColor();
     int getRow();
     int getCol();
+    void setPosition(int row, int col);
 
 private:
-    int row_;
-    int col_;
-    Color color_;
-    bool isKing_;
+    int row;
+    int col;
+    char color;   // 'R' = Red player's piece, 'W' = White player's piece
+    bool king;
 };
 
 

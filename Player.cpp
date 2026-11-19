@@ -7,12 +7,23 @@
 
 #include "Player.h"
 
-std::string Player::getName() {
+Player::Player() : name(""), color(' ') {
 }
 
-Color Player::getColor() {
+Player::Player(const std::string& name, char color) : name(name), color(color) {
+}
+
+std::string Player::getName() {
+    return name;
+}
+
+char Player::getColor() {
     return color;
 }
 
 bool Player::hasMoves() {
+}
+
+bool Player::owns(Piece* piece) {
+    return piece != nullptr && piece->getColor() == color;
 }

@@ -7,32 +7,29 @@
 
 #include "Piece.h"
 
-Piece::Piece(int row, int col, bool isKing, Color color) {
-    this->row_ = row;
-    this->col_ = col;
-    this->isKing_ = isKing;
-    this->color_ = color;
+Piece::Piece(int row, int col, char color)
+    : row(row), col(col), color(color), king(false) {
 }
 
 bool Piece::isKing() {
-    return isKing_;
 }
 
 void Piece::promote() {
-    if (!isKing_) {
-        isKing_ = true;
-        //update the physical piece to represent the king on the board here?
-    }
 }
 
-Color Piece::getColor() {
-    return color_;
+char Piece::getColor() {
+    return color;
 }
 
 int Piece::getRow() {
-    return row_;
+    return row;
 }
 
 int Piece::getCol() {
-    return col_;
+    return col;
+}
+
+void Piece::setPosition(int newRow, int newCol) {
+    row = newRow;
+    col = newCol;
 }

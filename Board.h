@@ -8,18 +8,29 @@
 #ifndef CHECKERS_BOARD_H
 #define CHECKERS_BOARD_H
 
+#include <SFML/Graphics.hpp>
 #include "Piece.h"
 
 class Board {
 public:
+    Board();
+    ~Board();
+
     void initialize();
-    void display();
-    bool isValidMove(Piece &piece, int newRow, int newCol);
-    bool movePiece(Color color, int row, int col);
+    // selectedRow/selectedCol: the clicked piece to highlight (-1 = none)
+    void display(sf::RenderWindow& window, int selectedRow, int selectedCol);
+    bool isValidMove(int fromRow, int fromCol, int toRow, int toCol);
+    bool movePiece(int fromRow, int fromCol, int toRow, int toCol);
+
+    Piece* getPiece(int row, int col);
+
+    // Converts a point on the board image into a row/col. Returns false
+    // if the point is outside the 8x8 squares.
+    static bool pointToSquare(sf::Vector2f point, int& row, int& col);
 
 private:
-    static const int BOARD_SIZE = 8;
-    Piece* grid[BOARD_SIZE][BOARD_SIZE];
+    Piece* grid[8][8];
+    sf::Texture boardTexture;   // the checkers board image (board.png)
 };
 
 
