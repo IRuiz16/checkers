@@ -46,9 +46,18 @@ void Board::initialize() {
 }
 
 // Draws the board image, then each piece on top of its square.
-void Board::display(sf::RenderWindow& window) {
+void Board::display(sf::RenderWindow& window, int selectedRow, int selectedCol) {
     sf::Sprite boardSprite(boardTexture);
     window.draw(boardSprite);
+
+    // Highlight the square of the selected piece
+    if (selectedRow >= 0 && selectedCol >= 0) {
+        sf::RectangleShape highlight({SQUARE_SIZE, SQUARE_SIZE});
+        highlight.setPosition({BOARD_LEFT + selectedCol * SQUARE_SIZE,
+                               BOARD_LEFT + selectedRow * SQUARE_SIZE});
+        highlight.setFillColor(sf::Color(255, 215, 0, 140));   // see-through gold
+        window.draw(highlight);
+    }
 
     float radius = SQUARE_SIZE * 0.4f;
     for (int r = 0; r < 8; r++) {
@@ -69,13 +78,47 @@ void Board::display(sf::RenderWindow& window) {
                 circle.setFillColor(sf::Color(245, 245, 245));
                 circle.setOutlineColor(sf::Color(150, 150, 150));
             }
+
+            // Selected piece gets a thick gold ring
+            if (r == selectedRow && c == selectedCol) {
+                circle.setOutlineThickness(7.0f);
+                circle.setOutlineColor(sf::Color(255, 200, 0));
+            }
             window.draw(circle);
         }
     }
 }
 
-bool Board::isValidMove() {
+// For now a move is valid if there is a piece on the starting square and
+// the destination is an empty dark square.
+bool Board::isValidMove(int fromRow, int fromCol, int toRow, int toCol) {
+    if (fromRow < 0 || fromRow > 7 || fromCol < 0 || fromCol > 7) return false;
+    if (toRow < 0 || toRow > 7 || toCol < 0 || toCol > 7) return false;
+    if (grid[fromRow][fromCol] == nullptr) return false;
+    if (grid[toRow][toCol] != nullptr) return false;
+    if ((toRow + toCol) % 2 == 0) return false;   // pieces stay on dark squares
+    return true;
 }
 
-bool Board::movePiece() {
+bool Board::movePiece(int fromRow, int fromCol, int toRow, int toCol) {
+    if (!isValidMove(fromRow, fromCol, toRow, toCol)) return false;
+
+    grid[toRow][toCol] = grid[fromRow][fromCol];
+    grid[fromRow][fromCol] = nullptr;
+    grid[toRow][toCol]->setPosition(toRow, toCol);
+    return true;
+}
+
+Piece* Board::getPiece(int row, int col) {
+    if (row < 0 || row > 7 || col < 0 || col > 7) return nullptr;
+    return grid[row][col];
+}
+
+bool Board::pointToSquare(sf::Vector2f point, int& row, int& col) {
+    float x = point.x - BOARD_LEFT;
+    float y = point.y - BOARD_LEFT;
+    if (x < 0 || y < 0 || x >= 8 * SQUARE_SIZE || y >= 8 * SQUARE_SIZE) return false;
+    col = static_cast<int>(x / SQUARE_SIZE);
+    row = static_cast<int>(y / SQUARE_SIZE);
+    return true;
 }

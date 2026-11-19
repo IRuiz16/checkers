@@ -18,6 +18,7 @@ public:
     char getColor();
     int getRow();
     int getCol();
+    void setPosition(int row, int col);
 
 private:
     int row;

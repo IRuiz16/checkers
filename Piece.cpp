@@ -28,3 +28,8 @@ int Piece::getRow() {
 int Piece::getCol() {
     return col;
 }
+
+void Piece::setPosition(int newRow, int newCol) {
+    row = newRow;
+    col = newCol;
+}

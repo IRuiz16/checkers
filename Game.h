@@ -15,13 +15,15 @@ class Game {
 public:
     Game();
     void startGame();
-    void makeMove();
+    void makeMove(int row, int col);   // called when a square is clicked
     bool checkWinner();
 
 private:
     Board board;
     Player player[2];
     int currentTurn;
+    int selectedRow;   // square of the highlighted piece, -1 if none
+    int selectedCol;
 };
 
 

@@ -17,9 +17,16 @@ public:
     ~Board();
 
     void initialize();
-    void display(sf::RenderWindow& window);
-    bool isValidMove();
-    bool movePiece();
+    // selectedRow/selectedCol: the clicked piece to highlight (-1 = none)
+    void display(sf::RenderWindow& window, int selectedRow, int selectedCol);
+    bool isValidMove(int fromRow, int fromCol, int toRow, int toCol);
+    bool movePiece(int fromRow, int fromCol, int toRow, int toCol);
+
+    Piece* getPiece(int row, int col);
+
+    // Converts a point on the board image into a row/col. Returns false
+    // if the point is outside the 8x8 squares.
+    static bool pointToSquare(sf::Vector2f point, int& row, int& col);
 
 private:
     Piece* grid[8][8];
