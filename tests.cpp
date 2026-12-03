@@ -32,6 +32,9 @@ void checkInitialPosition(const Board& board) {
         }
     }
     require(redCount == 12 && whiteCount == 12, "Expected 12 pieces per color");
+    require(board.getPieceStats('R').captured == 0 && board.getPieceStats('R').kings == 0 &&
+            board.getPieceStats('W').captured == 0 && board.getPieceStats('W').kings == 0,
+            "Starting position must have no captures or kings");
 }
 
 void checkMoves() {
@@ -115,6 +118,8 @@ void checkCaptures() {
     require(board.hasJump(5, 0), "First jump was not detected");
     require(board.isValidJump(5, 0, 3, 2), "First capture should be valid");
     require(board.movePiece(5, 0, 3, 2), "First capture failed");
+    require(board.getPieceStats('W').captured == 1 && board.getPieceStats('R').captured == 0,
+            "Capture must count against the color that lost a piece");
     require(board.getPiece(4, 1) == nullptr, "First captured piece was not removed");
     require(board.hasJump(3, 2), "Second jump was not detected");
     require(board.movePiece(3, 2, 1, 4), "Second capture failed");
@@ -122,6 +127,7 @@ void checkCaptures() {
     require(board.hasJump(1, 4), "Third jump was not detected");
     require(board.movePiece(1, 4, 3, 6), "Third capture failed");
     require(board.getPiece(2, 5) == nullptr, "Third captured piece was not removed");
+    require(board.getPieceStats('W').captured == 3, "Each jump must count its capture");
     require(board.getPiece(3, 6) == red && red->getRow() == 3 && red->getCol() == 6,
             "Capturing piece ended on the wrong square");
     require(!board.hasJump(3, 6), "Completed sequence must have no further jumps");
@@ -167,6 +173,121 @@ void checkPlayers() {
 
 class GameTests {
 public:
+    static void checkWinner() {
+        Game redWin;
+        redWin.board.grid[5][0] = std::make_unique<Piece>(5, 0, 'R');
+        redWin.board.grid[4][1] = std::make_unique<Piece>(4, 1, 'W');
+        redWin.board.grid[2][3] = std::make_unique<Piece>(2, 3, 'W');
+        redWin.makeMove(5, 0);
+        redWin.makeMove(3, 2);
+        require(!redWin.gameOver && redWin.mustContinueJump,
+                "Winner must not be announced before a jump sequence is complete");
+        redWin.makeMove(1, 4);
+        require(redWin.gameOver && redWin.statusMessage == "Red wins!" &&
+                redWin.selectedRow == -1 && !redWin.mustContinueJump,
+                "Capturing the last opposing piece must announce Red as the winner");
+        const Piece* winner = redWin.board.getPiece(1, 4);
+        redWin.makeMove(1, 4);
+        redWin.makeMove(0, 5);
+        require(redWin.statusMessage == "Red wins!" && redWin.selectedRow == -1 &&
+                redWin.board.getPiece(1, 4) == winner && redWin.board.getPiece(0, 5) == nullptr,
+                "Clicks after the game ends must preserve the result and board");
+
+        const sf::Font font("tuffy.ttf");
+        sf::RenderTexture preview({1000, 200});
+        preview.setView(sf::View(sf::FloatRect({0.f, 1000.f}, {1000.f, 200.f})));
+        preview.clear(sf::Color::White);
+        redWin.drawStatus(preview, font);
+        preview.display();
+        require(preview.getTexture().copyToImage().saveToFile("winner-preview.png"),
+                "Could not save the winner announcement for visual verification");
+
+        Game whiteWin;
+        whiteWin.currentTurn = 1;
+        whiteWin.board.grid[2][1] = std::make_unique<Piece>(2, 1, 'W');
+        whiteWin.board.grid[3][2] = std::make_unique<Piece>(3, 2, 'R');
+        whiteWin.makeMove(2, 1);
+        whiteWin.makeMove(4, 3);
+        require(whiteWin.gameOver && whiteWin.statusMessage == "White wins!",
+                "White must also be announced when it captures the final opposing piece");
+
+        Game blocked;
+        blocked.board.grid[0][1] = std::make_unique<Piece>(0, 1, 'W');
+        blocked.board.grid[1][0] = std::make_unique<Piece>(1, 0, 'R');
+        blocked.board.grid[1][2] = std::make_unique<Piece>(1, 2, 'R');
+        require(blocked.board.hasMoves('W'), "An available jump counts as a legal move");
+        blocked.board.grid[2][3] = std::make_unique<Piece>(2, 3, 'R');
+        blocked.board.grid[3][4] = std::make_unique<Piece>(3, 4, 'R');
+        require(!blocked.board.hasMoves('W'), "Blocked pieces must have no legal moves");
+        blocked.makeMove(3, 4);
+        blocked.makeMove(4, 4);
+        require(!blocked.gameOver, "Rejected moves must not end the game");
+        blocked.makeMove(4, 5);
+        require(blocked.gameOver && blocked.statusMessage == "Red wins!" &&
+                blocked.board.getPiece(0, 1) != nullptr,
+                "A player with pieces but no legal moves must lose");
+    }
+
+    static void checkStatusMessages() {
+        Game game;
+        game.board.initialize();
+        require(game.statusMessage == "Red's turn.", "Initial turn must be displayed");
+        game.makeMove(2, 1);
+        require(game.currentTurn == 0 && game.selectedRow == -1 &&
+                game.statusMessage == "Red's turn. Select a Red piece.",
+                "Wrong-color click must repeat whose turn it is");
+        game.makeMove(5, 0);
+        game.makeMove(4, 1);
+        require(game.statusMessage == "White's turn.", "Successful move must update turn display");
+        game.makeMove(4, 1);
+        require(game.currentTurn == 1 && game.selectedRow == -1 &&
+                game.statusMessage == "White's turn. Select a White piece.",
+                "Wrong-color clicks must also be rejected on White's turn");
+
+        prepareJumpSequence(game.board);
+        require(game.board.movePiece(5, 0, 3, 2) &&
+                game.board.movePiece(3, 2, 1, 4) &&
+                game.board.movePiece(1, 4, 3, 6), "Could not prepare promotion captures");
+        require(game.board.movePiece(1, 6, 2, 5) &&
+                game.board.movePiece(0, 5, 1, 6), "Could not clear promotion square");
+        require(game.board.movePiece(3, 6, 4, 5) &&
+                game.board.movePiece(4, 5, 3, 4) &&
+                game.board.movePiece(3, 4, 2, 3) &&
+                game.board.movePiece(2, 3, 1, 4), "Could not position piece for promotion");
+        game.currentTurn = 0;
+        game.makeMove(1, 4);
+        game.makeMove(0, 5);
+        require(game.board.getPiece(0, 5)->isKing() && game.board.getPieceStats('R').kings == 1,
+                "Promoted piece must be counted as a king");
+        require(game.promotionMessage == "Red promoted a piece to king!" &&
+                game.statusMessage == "White's turn.",
+                "Promotion message must appear alongside the next player's turn");
+        game.makeMove(0, 5);
+        require(game.statusMessage == "White's turn. Select a White piece." &&
+                game.promotionMessage == "Red promoted a piece to king!",
+                "Wrong-color click must preserve the promotion announcement");
+
+        const sf::Font font("tuffy.ttf");
+        sf::RenderTexture preview({1000, 200});
+        preview.setView(sf::View(sf::FloatRect({0.f, 1000.f}, {1000.f, 200.f})));
+        preview.clear(sf::Color::White);
+        game.drawStatus(preview, font);
+        preview.display();
+        require(preview.getTexture().copyToImage().saveToFile("status-preview.png"),
+                "Could not save the rendered status panel for visual verification");
+
+        require(game.board.movePiece(0, 5, 1, 4) &&
+                game.board.movePiece(1, 2, 2, 3) &&
+                game.board.movePiece(0, 3, 1, 2) &&
+                game.board.movePiece(2, 5, 0, 3), "Could not prepare capture of a king");
+        require(game.board.getPieceStats('R').kings == 0 &&
+                game.board.getPieceStats('R').captured == 1 &&
+                game.board.getPieceStats('W').captured == 3,
+                "Capturing a king must update its color's capture and current king counts");
+        game.board.initialize();
+        checkInitialPosition(game.board);
+    }
+
     static void checkMultipleJumps() {
         Game game;
         prepareJumpSequence(game.board);
@@ -227,6 +348,8 @@ int main() {
     checkMoves();
     checkCaptures();
     GameTests::checkMultipleJumps();
+    GameTests::checkStatusMessages();
+    GameTests::checkWinner();
     checkCoordinates();
     checkPlayers();
     std::cout << "Checkers behavior tests passed\n";

@@ -14,21 +14,31 @@
 
 class Board {
 public:
+    struct PieceStats {
+        int captured = 0;
+        int kings = 0;
+    };
+
     void initialize();
     void display(sf::RenderWindow& window, int selectedRow, int selectedCol) const;
     bool isValidMove(int fromRow, int fromCol, int toRow, int toCol) const;
     bool isValidJump(int fromRow, int fromCol, int toRow, int toCol) const;
     bool hasJump(int row, int col) const;
+    bool hasMoves(char color) const;
     bool movePiece(int fromRow, int fromCol, int toRow, int toCol);
 
     const Piece* getPiece(int row, int col) const;
+    PieceStats getPieceStats(char color) const;
 
     // Converts a point on the board image into a row/col. Returns false
     // if the point is outside the 8x8 squares.
     static bool pointToSquare(sf::Vector2f point, int& row, int& col);
 
 private:
+    friend class GameTests;
+
     static constexpr int boardSize = 8;
+    static constexpr int startingPiecesPerPlayer = 12;
     std::unique_ptr<Piece> grid[boardSize][boardSize];
     sf::Texture boardTexture;
 

@@ -9,6 +9,7 @@
 #define CHECKERS_GAME_H
 #include "Board.h"
 #include "Player.h"
+#include <string>
 
 class Game {
 public:
@@ -27,6 +28,15 @@ private:
     int selectedCol = -1;
     int currentTurn = 0;
     bool mustContinueJump = false;
+    bool gameOver = false;
+    std::string statusMessage = "Red's turn.";
+    std::string promotionMessage;
+
+    std::string turnMessage() const;
+    void drawStatus(sf::RenderTarget& target, const sf::Font& font) const;
+    void drawTurnMessage(sf::RenderTarget& target, const sf::Font& font) const;
+    void drawPieceStats(sf::RenderTarget& target, const sf::Font& font) const;
+    void drawPromotionMessage(sf::RenderTarget& target, const sf::Font& font) const;
 };
 
 #endif //CHECKERS_GAME_H

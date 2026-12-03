@@ -10,18 +10,24 @@
 
 class Piece {
 public:
-    Piece(int row, int col, char color);
+    Piece(int row, int col, char color, bool king = false);
 
     char getColor() const;
     int getRow() const;
     int getCol() const;
     void setPosition(int row, int col);
-    bool isKing();
+
+    void promote();
+    bool isKing() const;
 
 private:
     int row;
     int col;
     char color;   // 'R' = Red player's piece, 'W' = White player's piece
+    bool king;
+
+    const int seven = 7;
+    const int zero = 0;
 };
 
 #endif //CHECKERS_PIECE_H

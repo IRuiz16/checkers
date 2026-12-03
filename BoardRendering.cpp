@@ -5,11 +5,30 @@
  * Sahej Kaur
  **/
 #include "Board.h"
+#include "Game.h"
 #include <iostream>
 
 namespace {
 constexpr float boardLeft = 123.0f;
 constexpr float squareSize = 94.25f;
+
+void drawKingMarker(sf::RenderTarget& target, const sf::CircleShape& piece) {
+    const float markerRadius = piece.getRadius() * 0.55f;
+    sf::CircleShape kingMarker(markerRadius);
+    kingMarker.setOrigin({markerRadius, markerRadius});
+    kingMarker.setPosition(piece.getPosition());
+    kingMarker.setFillColor(sf::Color::Transparent);
+    kingMarker.setOutlineThickness(4.0f);
+    kingMarker.setOutlineColor(sf::Color(255, 200, 0));
+    target.draw(kingMarker);
+}
+
+void drawStatusBackground(sf::RenderTarget& target) {
+    sf::RectangleShape panel({1000.f, 200.f});
+    panel.setPosition({0.f, 1000.f});
+    panel.setFillColor(sf::Color(28, 32, 42));
+    target.draw(panel);
+}
 }
 
 void Board::loadBoardTexture() {
@@ -17,8 +36,6 @@ void Board::loadBoardTexture() {
         std::cerr << "Could not load board.png\n";
     }
 }
-
-// Board rendering
 
 void Board::display(sf::RenderWindow& window, int selectedRow, int selectedCol) const {
     drawBoard(window);
@@ -72,12 +89,15 @@ void Board::drawPiece(sf::RenderWindow& window, const Piece* piece, bool isSelec
     setPieceAppearance(circle, piece->getColor(), isSelected);
 
     window.draw(circle);
+
+    if (piece->isKing()) {
+        drawKingMarker(window, circle);
+    }
 }
 
 void Board::setPieceAppearance(sf::CircleShape& circle, char color, bool isSelected) const {
     circle.setOutlineThickness(3.0f);
 
-    // Set the piece's color
     if (color == 'R') {
         circle.setFillColor(sf::Color(200, 30, 30));
         circle.setOutlineColor(sf::Color(120, 0, 0));
@@ -86,7 +106,6 @@ void Board::setPieceAppearance(sf::CircleShape& circle, char color, bool isSelec
         circle.setOutlineColor(sf::Color(150, 150, 150));
     }
 
-    // Selected piece gets a thick gold ring
     if (isSelected) {
         circle.setOutlineThickness(7.0f);
         circle.setOutlineColor(sf::Color(255, 200, 0));
@@ -102,4 +121,41 @@ bool Board::pointToSquare(sf::Vector2f point, int& row, int& col) {
     col = static_cast<int>(x / squareSize);
     row = static_cast<int>(y / squareSize);
     return true;
+}
+
+void Game::drawStatus(sf::RenderTarget& target, const sf::Font& font) const {
+    drawStatusBackground(target);
+    drawTurnMessage(target, font);
+    drawPieceStats(target, font);
+    drawPromotionMessage(target, font);
+}
+
+void Game::drawTurnMessage(sf::RenderTarget& target, const sf::Font& font) const {
+    sf::Text turn(font, statusMessage, 26);
+    turn.setPosition({32.f, 1014.f});
+    turn.setFillColor(gameOver ? sf::Color(255, 210, 80) : sf::Color::White);
+    target.draw(turn);
+}
+
+void Game::drawPieceStats(sf::RenderTarget& target, const sf::Font& font) const {
+    const auto red = board.getPieceStats('R');
+    sf::Text redStats(font, "Red pieces taken: " + std::to_string(red.captured) +
+                     "    Kings: " + std::to_string(red.kings), 24);
+    redStats.setPosition({32.f, 1064.f});
+    redStats.setFillColor(sf::Color(255, 130, 130));
+    target.draw(redStats);
+
+    const auto white = board.getPieceStats('W');
+    sf::Text whiteStats(font, "White pieces taken: " + std::to_string(white.captured) +
+                       "    Kings: " + std::to_string(white.kings), 24);
+    whiteStats.setPosition({520.f, 1064.f});
+    whiteStats.setFillColor(sf::Color::White);
+    target.draw(whiteStats);
+}
+
+void Game::drawPromotionMessage(sf::RenderTarget& target, const sf::Font& font) const {
+    sf::Text promotion(font, promotionMessage, 24);
+    promotion.setPosition({32.f, 1120.f});
+    promotion.setFillColor(sf::Color(255, 210, 80));
+    target.draw(promotion);
 }

@@ -75,6 +75,29 @@ bool Board::isDiagonal(int fromRow, int fromCol, int toRow, int toCol) {
     return rowDistance > 0 && rowDistance == colDistance;
 }
 
+bool Board::hasMoves(char color) const {
+    for (int row = 0; row < boardSize; ++row) {
+        for (int col = 0; col < boardSize; ++col) {
+            const Piece* piece = getPiece(row, col);
+            if (piece == nullptr || piece->getColor() != color) {
+                continue;
+            }
+
+            for (int rowOffset : {-1, 1}) {
+                for (int colOffset : {-1, 1}) {
+                    if (isValidMove(row, col, row + rowOffset, col + colOffset)) {
+                        return true;
+                    }
+                }
+            }
+            if (hasJump(row, col)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool Board::movePiece(int fromRow, int fromCol, int toRow, int toCol) {
     if (!isValidMove(fromRow, fromCol, toRow, toCol)) {
         return false;
@@ -85,7 +108,13 @@ bool Board::movePiece(int fromRow, int fromCol, int toRow, int toCol) {
     }
 
     grid[toRow][toCol] = std::move(grid[fromRow][fromCol]);
-    grid[toRow][toCol]->setPosition(toRow, toCol);
+    Piece* piece = grid[toRow][toCol].get();
+    piece->setPosition(toRow, toCol);
+
+    if (!piece->isKing() && ((piece->getColor() == 'R' && toRow == 0) ||
+        (piece->getColor() == 'W' && toRow == 7))) {
+        piece->promote();
+    }
     return true;
 }
 
@@ -94,6 +123,23 @@ const Piece* Board::getPiece(int row, int col) const {
         return nullptr;
     }
     return grid[row][col].get();
+}
+
+Board::PieceStats Board::getPieceStats(char color) const {
+    PieceStats stats;
+    int remaining = 0;
+    for (const auto& row : grid) {
+        for (const auto& piece : row) {
+            if (piece != nullptr && piece->getColor() == color) {
+                ++remaining;
+                if (piece->isKing()) {
+                    ++stats.kings;
+                }
+            }
+        }
+    }
+    stats.captured = startingPiecesPerPlayer - remaining;
+    return stats;
 }
 
 bool Board::isValidSpaceToMove(int fromRow, int fromCol, int toRow, int toCol) const {

@@ -7,8 +7,8 @@
 
 #include "Piece.h"
 
-Piece::Piece(int row, int col, char color)
-    : row(row), col(col), color(color) {
+Piece::Piece(int row, int col, char color, bool king)
+    : row(row), col(col), color(color), king(king) {
 }
 
 char Piece::getColor() const {
@@ -26,4 +26,12 @@ int Piece::getCol() const {
 void Piece::setPosition(int newRow, int newCol) {
     row = newRow;
     col = newCol;
+}
+
+void Piece::promote() {
+    king = true;
+}
+
+bool Piece:: isKing() const {
+    return king;
 }

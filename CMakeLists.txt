@@ -12,6 +12,11 @@ set(SFML_BUILD_AUDIO OFF CACHE BOOL "" FORCE)
 set(SFML_BUILD_NETWORK OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(SFML)
 
+# Reuse the font shipped with SFML's examples.
+set(CHECKERS_FONT "${sfml_SOURCE_DIR}/examples/tennis/resources/tuffy.ttf")
+configure_file("${CHECKERS_FONT}" "${CMAKE_CURRENT_BINARY_DIR}/tuffy.ttf" COPYONLY)
+configure_file(board.png "${CMAKE_CURRENT_BINARY_DIR}/board.png" COPYONLY)
+
 add_library(checkers_core
         Board.cpp
         BoardRendering.cpp
@@ -48,6 +53,8 @@ endif()
 add_custom_command(TARGET checkers POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/board.png" "$<TARGET_FILE_DIR:checkers>/board.png"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CHECKERS_FONT}" "$<TARGET_FILE_DIR:checkers>/tuffy.ttf"
         VERBATIM)
 
 include(CTest)
@@ -56,5 +63,5 @@ if(BUILD_TESTING)
     target_link_libraries(checkers_tests PRIVATE checkers_core)
     add_test(NAME checkers_behavior COMMAND checkers_tests)
     set_tests_properties(checkers_behavior PROPERTIES
-            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+            WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 endif()
