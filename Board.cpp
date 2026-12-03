@@ -5,90 +5,83 @@
  * Sahej Kaur
  **/
 #include "Board.h"
-#include <iostream>
+#include <cstdlib>
 #include <utility>
 
-// Where the 8x8 squares sit inside board.png (the image is 1000x1000 pixels
-// with a white margin and a black border around the squares).
-namespace {
-constexpr float boardLeft = 123.0f;
-constexpr float squareSize = 94.25f;
+void Board::initialize() {
+    loadBoardTexture();
+    initializePieces();
 }
 
-void Board::initialize() {
-    if (!boardTexture.loadFromFile("board.png")) {
-        std::cerr << "Could not load board.png\n";
-    }
-
+void Board::initializePieces() {
     for (int r = 0; r < boardSize; r++) {
         for (int c = 0; c < boardSize; c++) {
             grid[r][c].reset();
 
-            const bool darkSquare = (r + c) % 2 == 1;
-            if (!darkSquare) {
-                continue;
-            }
-
-            if (r <= 2) {
-                grid[r][c] = std::make_unique<Piece>(r, c, 'W');
-            } else if (r >= 5) {
-                grid[r][c] = std::make_unique<Piece>(r, c, 'R');
+            if (isDarkSquare(r, c)) {
+                if (r <= 2) {
+                    grid[r][c] = std::make_unique<Piece>(r, c, 'W');
+                } else if (r >= 5) {
+                    grid[r][c] = std::make_unique<Piece>(r, c, 'R');
+                }
             }
         }
     }
 }
 
-void Board::display(sf::RenderWindow& window, int selectedRow, int selectedCol) const {
-    sf::Sprite boardSprite(boardTexture);
-    window.draw(boardSprite);
-
-    if (selectedRow >= 0 && selectedCol >= 0) {
-        sf::RectangleShape highlight({squareSize, squareSize});
-        highlight.setPosition({boardLeft + selectedCol * squareSize,
-                               boardLeft + selectedRow * squareSize});
-        highlight.setFillColor(sf::Color(255, 215, 0, 140));   // see-through gold
-        window.draw(highlight);
-    }
-
-    const float radius = squareSize * 0.4f;
-    for (int r = 0; r < boardSize; r++) {
-        for (int c = 0; c < boardSize; c++) {
-            const Piece* piece = grid[r][c].get();
-            if (piece == nullptr) {
-                continue;
-            }
-
-            sf::CircleShape circle(radius);
-            circle.setOrigin({radius, radius});
-            circle.setPosition({boardLeft + (piece->getCol() + 0.5f) * squareSize,
-                                boardLeft + (piece->getRow() + 0.5f) * squareSize});
-            circle.setOutlineThickness(3.0f);
-
-            if (piece->getColor() == 'R') {
-                circle.setFillColor(sf::Color(200, 30, 30));
-                circle.setOutlineColor(sf::Color(120, 0, 0));
-            } else {
-                circle.setFillColor(sf::Color(245, 245, 245));
-                circle.setOutlineColor(sf::Color(150, 150, 150));
-            }
-
-            // Selected piece gets a thick gold ring
-            if (r == selectedRow && c == selectedCol) {
-                circle.setOutlineThickness(7.0f);
-                circle.setOutlineColor(sf::Color(255, 200, 0));
-            }
-            window.draw(circle);
-        }
-    }
+bool Board::isDarkSquare(int row, int col) const {
+    return (row + col) % 2 == 1;
 }
 
 bool Board::isValidMove(int fromRow, int fromCol, int toRow, int toCol) const {
-    return isValidSpaceToMove(fromRow, fromCol, toRow, toCol);
+    if (!isValidSpaceToMove(fromRow, fromCol, toRow, toCol) ||
+        !isDiagonal(fromRow, fromCol, toRow, toCol)) {
+        return false;
+    }
+
+    return std::abs(toRow - fromRow) == 1 ||
+           isValidJump(fromRow, fromCol, toRow, toCol);
+}
+
+bool Board::isValidJump(int fromRow, int fromCol, int toRow, int toCol) const {
+    if (!isValidSpaceToMove(fromRow, fromCol, toRow, toCol) ||
+        !isDiagonal(fromRow, fromCol, toRow, toCol) ||
+        std::abs(toRow - fromRow) != 2) {
+        return false;
+    }
+
+    const Piece* jumped = getPiece((fromRow + toRow) / 2, (fromCol + toCol) / 2);
+    return jumped != nullptr && jumped->getColor() != grid[fromRow][fromCol]->getColor();
+}
+
+bool Board::hasJump(int row, int col) const {
+    if (getPiece(row, col) == nullptr) {
+        return false;
+    }
+
+    for (int rowOffset : {-2, 2}) {
+        for (int colOffset : {-2, 2}) {
+            if (isValidJump(row, col, row + rowOffset, col + colOffset)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool Board::isDiagonal(int fromRow, int fromCol, int toRow, int toCol) {
+    const int rowDistance = std::abs(toRow - fromRow);
+    const int colDistance = std::abs(toCol - fromCol);
+    return rowDistance > 0 && rowDistance == colDistance;
 }
 
 bool Board::movePiece(int fromRow, int fromCol, int toRow, int toCol) {
     if (!isValidMove(fromRow, fromCol, toRow, toCol)) {
         return false;
+    }
+
+    if (isValidJump(fromRow, fromCol, toRow, toCol)) {
+        grid[(fromRow + toRow) / 2][(fromCol + toCol) / 2].reset();
     }
 
     grid[toRow][toCol] = std::move(grid[fromRow][fromCol]);
@@ -101,17 +94,6 @@ const Piece* Board::getPiece(int row, int col) const {
         return nullptr;
     }
     return grid[row][col].get();
-}
-
-bool Board::pointToSquare(sf::Vector2f point, int& row, int& col) {
-    const float x = point.x - boardLeft;
-    const float y = point.y - boardLeft;
-    if (x < 0 || y < 0 || x >= boardSize * squareSize || y >= boardSize * squareSize) {
-        return false;
-    }
-    col = static_cast<int>(x / squareSize);
-    row = static_cast<int>(y / squareSize);
-    return true;
 }
 
 bool Board::isValidSpaceToMove(int fromRow, int fromCol, int toRow, int toCol) const {

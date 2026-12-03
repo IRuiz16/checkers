@@ -11,6 +11,9 @@
 void Game::startGame() {
     bool done = false;
     board.initialize();
+    selectedRow = selectedCol = -1;
+    currentTurn = 0;
+    mustContinueJump = false;
 
     sf::RenderWindow window(sf::VideoMode({800, 800}), "Checkers");
     window.setView(sf::View(sf::FloatRect({0.f, 0.f}, {1000.f, 1000.f})));  // image is 1000x1000
@@ -43,22 +46,41 @@ void Game::startGame() {
         window.display();
     }
 }
-// First click selects (highlights) a piece, second click on an empty
-// dark square moves it there.
+// Keep the capturing piece selected until its jump sequence is complete.
 void Game::makeMove(int row, int col) {
     const Piece* clicked = board.getPiece(row, col);
+    const Player& currentPlayer = players[currentTurn];
 
     if (selectedRow == -1) {
-        if (clicked != nullptr) {
+        if (clicked != nullptr && currentPlayer.owns(clicked)) {
             selectedRow = row;
             selectedCol = col;
         }
-    } else if (row == selectedRow && col == selectedCol) {
+        return;
+    }
+
+    const bool isJump = board.isValidJump(selectedRow, selectedCol, row, col);
+    if (mustContinueJump && !isJump) {
+        return;
+    }
+
+    if (row == selectedRow && col == selectedCol) {
         selectedRow = selectedCol = -1;
-    } else if (clicked != nullptr) {
+        return;
+    }
+
+    if (!board.movePiece(selectedRow, selectedCol, row, col)) {
+        return;
+    }
+
+    if (isJump && board.hasJump(row, col)) {
         selectedRow = row;
         selectedCol = col;
-    } else if (board.movePiece(selectedRow, selectedCol, row, col)) {
-        selectedRow = selectedCol = -1;
+        mustContinueJump = true;
+        return;
     }
+
+    selectedRow = selectedCol = -1;
+    mustContinueJump = false;
+    currentTurn = 1 - currentTurn;
 }

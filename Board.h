@@ -15,9 +15,10 @@
 class Board {
 public:
     void initialize();
-    // selectedRow/selectedCol: the clicked piece to highlight (-1 = none)
     void display(sf::RenderWindow& window, int selectedRow, int selectedCol) const;
     bool isValidMove(int fromRow, int fromCol, int toRow, int toCol) const;
+    bool isValidJump(int fromRow, int fromCol, int toRow, int toCol) const;
+    bool hasJump(int row, int col) const;
     bool movePiece(int fromRow, int fromCol, int toRow, int toCol);
 
     const Piece* getPiece(int row, int col) const;
@@ -31,7 +32,16 @@ private:
     std::unique_ptr<Piece> grid[boardSize][boardSize];
     sf::Texture boardTexture;
 
+    static bool isDiagonal(int fromRow, int fromCol, int toRow, int toCol);
+    bool isDarkSquare(int row, int col) const;
     bool isValidSpaceToMove(int fromRow, int fromCol, int toRow, int toCol) const;
+    void loadBoardTexture();
+    void initializePieces();
+    void drawBoard(sf::RenderWindow& window) const;
+    void drawHighlight(sf::RenderWindow& window, int selectedRow, int selectedCol) const;
+    void drawPieces(sf::RenderWindow& window, int selectedRow, int selectedCol) const;
+    void drawPiece(sf::RenderWindow& window, const Piece* piece, bool isSelected) const;
+    void setPieceAppearance(sf::CircleShape& circle, char color, bool isSelected) const;
 };
 
 #endif //CHECKERS_BOARD_H

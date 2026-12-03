@@ -16,6 +16,7 @@ public:
     int getRow() const;
     int getCol() const;
     void setPosition(int row, int col);
+    bool isKing();
 
 private:
     int row;

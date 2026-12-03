@@ -14,7 +14,10 @@ FetchContent_MakeAvailable(SFML)
 
 add_library(checkers_core
         Board.cpp
+        BoardRendering.cpp
         Board.h
+        Game.cpp
+        Game.h
         Piece.cpp
         Piece.h
         Player.cpp
@@ -32,7 +35,7 @@ else()
     target_compile_options(checkers_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-add_executable(checkers main.cpp Game.cpp Game.h)
+add_executable(checkers main.cpp)
 target_link_libraries(checkers PRIVATE checkers_core)
 
 if(MSVC)
