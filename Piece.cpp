@@ -1,5 +1,5 @@
 /**
-* Final Project: Checkers
+ * Final Project: Checkers
  * CSC 2210-002
  * Isabella Ruiz
  * Sahej Kaur
@@ -8,24 +8,18 @@
 #include "Piece.h"
 
 Piece::Piece(int row, int col, char color)
-    : row(row), col(col), color(color), king(false) {
+    : row(row), col(col), color(color) {
 }
 
-bool Piece::isKing() {
-}
-
-void Piece::promote() {
-}
-
-char Piece::getColor() {
+char Piece::getColor() const {
     return color;
 }
 
-int Piece::getRow() {
+int Piece::getRow() const {
     return row;
 }
 
-int Piece::getCol() {
+int Piece::getCol() const {
     return col;
 }
 

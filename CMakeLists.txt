@@ -1,7 +1,5 @@
 cmake_minimum_required(VERSION 4.3)
-project(checkers)
-
-set(CMAKE_CXX_STANDARD 20)
+project(checkers LANGUAGES CXX)
 
 # SFML (graphics library) is downloaded automatically the first time CMake runs
 include(FetchContent)
@@ -14,21 +12,46 @@ set(SFML_BUILD_AUDIO OFF CACHE BOOL "" FORCE)
 set(SFML_BUILD_NETWORK OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(SFML)
 
-add_executable(checkers
+add_library(checkers_core
         Board.cpp
         Board.h
-        Game.cpp
-        Game.h
         Piece.cpp
         Piece.h
         Player.cpp
         Player.h
-        main.cpp
-        main.h)
+)
 
-target_link_libraries(checkers PRIVATE SFML::Graphics)
+target_compile_features(checkers_core PUBLIC cxx_std_20)
+set_target_properties(checkers_core PROPERTIES CXX_EXTENSIONS OFF)
+target_include_directories(checkers_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(checkers_core PUBLIC SFML::Graphics)
+
+if(MSVC)
+    target_compile_options(checkers_core PRIVATE /W4)
+else()
+    target_compile_options(checkers_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_executable(checkers main.cpp Game.cpp Game.h)
+target_link_libraries(checkers PRIVATE checkers_core)
+
+if(MSVC)
+    target_compile_options(checkers PRIVATE /W4)
+else()
+    target_compile_options(checkers PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
 # Copy the board image next to the program so it can be loaded at runtime
 add_custom_command(TARGET checkers POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        ${CMAKE_SOURCE_DIR}/board.png $<TARGET_FILE_DIR:checkers>/board.png)
+        "${CMAKE_CURRENT_SOURCE_DIR}/board.png" "$<TARGET_FILE_DIR:checkers>/board.png"
+        VERBATIM)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(checkers_tests tests.cpp)
+    target_link_libraries(checkers_tests PRIVATE checkers_core)
+    add_test(NAME checkers_behavior COMMAND checkers_tests)
+    set_tests_properties(checkers_behavior PROPERTIES
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()

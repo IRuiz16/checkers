@@ -1,5 +1,5 @@
 /**
-* Final Project: Checkers
+ * Final Project: Checkers
  * CSC 2210-002
  * Isabella Ruiz
  * Sahej Kaur
@@ -10,21 +10,18 @@
 #include <string>
 #include "Piece.h"
 
-
 class Player {
 public:
     Player();
     Player(const std::string& name, char color);
 
-    std::string getName();
-    char getColor();
-    bool hasMoves();
-    bool owns(Piece* piece);   // a piece belongs to the player with the same color
+    const std::string& getName() const;
+    char getColor() const;
+    bool owns(const Piece* piece) const;
 
 private:
     std::string name;
-    char color;
+    char color = ' ';
 };
-
 
 #endif //CHECKERS_PLAYER_H
