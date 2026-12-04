@@ -51,7 +51,7 @@ void checkMoves() {
         int toCol;
         bool valid;
     };
-    // Two-square moves require a capture; ordinary moves remain bidirectional.
+    // Two-square moves require a capture; regular pieces move forward only.
     const MoveCase cases[] = {
         {5, 0, 4, 1, true},
         {5, 0, 3, 2, false},
@@ -94,7 +94,7 @@ void checkMoves() {
             "Move corrupted piece state");
     require(!board.movePiece(0, 1, 4, 3), "Cannot move along a non-diagonal path");
     require(board.movePiece(2, 1, 3, 0), "White pieces must also remain movable");
-    require(board.movePiece(3, 2, 4, 1), "Backward moves must remain valid");
+    require(!board.movePiece(3, 2, 4, 1), "Regular pieces cannot move backward");
 
     board.initialize();
     checkInitialPosition(board);
@@ -124,14 +124,14 @@ void checkCaptures() {
     require(board.hasJump(3, 2), "Second jump was not detected");
     require(board.movePiece(3, 2, 1, 4), "Second capture failed");
     require(board.getPiece(2, 3) == nullptr, "Second captured piece was not removed");
-    require(board.hasJump(1, 4), "Third jump was not detected");
-    require(board.movePiece(1, 4, 3, 6), "Third capture failed");
-    require(board.getPiece(2, 5) == nullptr, "Third captured piece was not removed");
-    require(board.getPieceStats('W').captured == 3, "Each jump must count its capture");
-    require(board.getPiece(3, 6) == red && red->getRow() == 3 && red->getCol() == 6,
+    require(!board.hasJump(1, 4), "A backward capture cannot extend a regular piece's turn");
+    require(!board.movePiece(1, 4, 3, 6), "Regular pieces cannot capture backward");
+    require(board.getPiece(2, 5) != nullptr, "Rejected backward capture removed a piece");
+    require(board.getPieceStats('W').captured == 2, "Each legal jump must count its capture");
+    require(board.getPiece(1, 4) == red && red->getRow() == 1 && red->getCol() == 4,
             "Capturing piece ended on the wrong square");
-    require(!board.hasJump(3, 6), "Completed sequence must have no further jumps");
-    require(!board.movePiece(3, 6, 1, 4), "Cannot recapture an already removed piece");
+    require(!board.hasJump(1, 4), "Completed sequence must have no further jumps");
+    require(!board.movePiece(1, 4, 3, 2), "Cannot recapture an already removed piece");
 }
 
 void checkCoordinates() {
@@ -173,6 +173,50 @@ void checkPlayers() {
 
 class GameTests {
 public:
+    static void checkMoveDirections() {
+        struct DirectionCase {
+            char color;
+            bool king;
+            int toRow;
+            bool allowed;
+        };
+        const DirectionCase cases[] = {
+            {'R', false, 2, true}, {'R', false, 4, false},
+            {'W', false, 2, false}, {'W', false, 4, true},
+            {'R', true, 2, true}, {'R', true, 4, true},
+            {'W', true, 2, true}, {'W', true, 4, true},
+            {'R', false, 1, true}, {'R', false, 5, false},
+            {'W', false, 1, false}, {'W', false, 5, true},
+            {'R', true, 1, true}, {'R', true, 5, true},
+            {'W', true, 1, true}, {'W', true, 5, true},
+        };
+        for (const auto& move : cases) {
+            Board board;
+            board.grid[3][2] = std::make_unique<Piece>(3, 2, move.color, move.king);
+            const Piece* piece = board.getPiece(3, 2);
+            const bool jump = std::abs(move.toRow - 3) == 2;
+            const int toCol = jump ? 0 : 1;
+            if (jump) {
+                board.grid[(3 + move.toRow) / 2][1] =
+                    std::make_unique<Piece>((3 + move.toRow) / 2, 1,
+                                            move.color == 'R' ? 'W' : 'R');
+                require(board.isValidJump(3, 2, move.toRow, toCol) == move.allowed &&
+                        board.hasJump(3, 2) == move.allowed,
+                        "Jump detection must respect regular and king directions");
+            }
+            require(board.movePiece(3, 2, move.toRow, toCol) == move.allowed,
+                    "Regular pieces must move forward; kings may move either way");
+            if (!move.allowed) {
+                require(board.getPiece(3, 2) == piece && board.getPiece(move.toRow, toCol) == nullptr,
+                        "Rejected backward move must preserve the board");
+                if (jump) {
+                    require(board.getPiece((3 + move.toRow) / 2, 1) != nullptr,
+                            "Rejected backward jump must not capture a piece");
+                }
+            }
+        }
+    }
+
     static void checkWinner() {
         Game redWin;
         redWin.board.grid[5][0] = std::make_unique<Piece>(5, 0, 'R');
@@ -217,9 +261,9 @@ public:
         blocked.board.grid[1][2] = std::make_unique<Piece>(1, 2, 'R');
         require(blocked.board.hasMoves('W'), "An available jump counts as a legal move");
         blocked.board.grid[2][3] = std::make_unique<Piece>(2, 3, 'R');
-        blocked.board.grid[3][4] = std::make_unique<Piece>(3, 4, 'R');
+        blocked.board.grid[5][4] = std::make_unique<Piece>(5, 4, 'R');
         require(!blocked.board.hasMoves('W'), "Blocked pieces must have no legal moves");
-        blocked.makeMove(3, 4);
+        blocked.makeMove(5, 4);
         blocked.makeMove(4, 4);
         require(!blocked.gameOver, "Rejected moves must not end the game");
         blocked.makeMove(4, 5);
@@ -246,14 +290,10 @@ public:
 
         prepareJumpSequence(game.board);
         require(game.board.movePiece(5, 0, 3, 2) &&
-                game.board.movePiece(3, 2, 1, 4) &&
-                game.board.movePiece(1, 4, 3, 6), "Could not prepare promotion captures");
+                game.board.movePiece(3, 2, 1, 4), "Could not prepare promotion captures");
+        require(game.board.movePiece(2, 5, 3, 4), "Could not clear the next white move");
         require(game.board.movePiece(1, 6, 2, 5) &&
                 game.board.movePiece(0, 5, 1, 6), "Could not clear promotion square");
-        require(game.board.movePiece(3, 6, 4, 5) &&
-                game.board.movePiece(4, 5, 3, 4) &&
-                game.board.movePiece(3, 4, 2, 3) &&
-                game.board.movePiece(2, 3, 1, 4), "Could not position piece for promotion");
         game.currentTurn = 0;
         game.makeMove(1, 4);
         game.makeMove(0, 5);
@@ -277,12 +317,13 @@ public:
                 "Could not save the rendered status panel for visual verification");
 
         require(game.board.movePiece(0, 5, 1, 4) &&
-                game.board.movePiece(1, 2, 2, 3) &&
-                game.board.movePiece(0, 3, 1, 2) &&
-                game.board.movePiece(2, 5, 0, 3), "Could not prepare capture of a king");
+                game.board.movePiece(3, 4, 4, 3) &&
+                game.board.movePiece(2, 5, 3, 6) &&
+                game.board.movePiece(1, 4, 2, 5) &&
+                game.board.movePiece(1, 6, 3, 4), "Could not prepare capture of a king");
         require(game.board.getPieceStats('R').kings == 0 &&
                 game.board.getPieceStats('R').captured == 1 &&
-                game.board.getPieceStats('W').captured == 3,
+                game.board.getPieceStats('W').captured == 2,
                 "Capturing a king must update its color's capture and current king counts");
         game.board.initialize();
         checkInitialPosition(game.board);
@@ -318,23 +359,16 @@ public:
         }
 
         game.makeMove(1, 4);
-        require(game.currentTurn == 0 && game.mustContinueJump &&
-                game.selectedRow == 1 && game.selectedCol == 4,
-                "Second jump must continue the sequence");
-        game.makeMove(3, 2);
-        require(game.board.getPiece(1, 4) == red && game.mustContinueJump,
-                "Cannot jump back over an already captured piece");
-        game.makeMove(3, 6);
         require(game.currentTurn == 1 && !game.mustContinueJump &&
                 game.selectedRow == -1 && game.selectedCol == -1,
                 "Final jump must clear selection and change turns exactly once");
-        require(game.board.getPiece(3, 6) == red &&
+        require(game.board.getPiece(1, 4) == red &&
                 game.board.getPiece(4, 1) == nullptr &&
                 game.board.getPiece(2, 3) == nullptr &&
-                game.board.getPiece(2, 5) == nullptr,
+                game.board.getPiece(2, 5) != nullptr,
                 "Game did not apply every capture");
 
-        game.makeMove(3, 6);
+        game.makeMove(1, 4);
         require(game.selectedRow == -1, "Opponent cannot select the capturing player's piece");
         game.makeMove(1, 0);
         game.makeMove(2, 1);
@@ -347,6 +381,7 @@ public:
 int main() {
     checkMoves();
     checkCaptures();
+    GameTests::checkMoveDirections();
     GameTests::checkMultipleJumps();
     GameTests::checkStatusMessages();
     GameTests::checkWinner();

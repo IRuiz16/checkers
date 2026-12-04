@@ -153,9 +153,18 @@ bool Board::isValidSpaceToMove(int fromRow, int fromCol, int toRow, int toCol) c
         return false;
     }
 
-    const bool hasPiece = grid[fromRow][fromCol] != nullptr;
+    const Piece* piece = grid[fromRow][fromCol].get();
+    if (piece == nullptr) {
+        return false;
+    }
+    if (!piece->isKing() &&
+        ((piece->getColor() == 'R' && toRow > fromRow) ||
+         (piece->getColor() == 'W' && toRow < fromRow))) {
+        return false;
+    }
+
     const bool emptyDestination = grid[toRow][toCol] == nullptr;
     const bool darkSquare = (toRow + toCol) % 2 != 0;
 
-    return hasPiece && emptyDestination && darkSquare;
+    return emptyDestination && darkSquare;
 }
