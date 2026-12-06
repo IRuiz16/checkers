@@ -32,6 +32,19 @@ private:
     std::string statusMessage = "Red's turn.";
     std::string promotionMessage;
 
+    void resetGame();
+    void processEvents(sf::RenderWindow& window);
+    void handleMouseClick(const sf::RenderWindow& window,
+                          const sf::Event::MouseButtonPressed& click);
+    void renderFrame(sf::RenderWindow& window, const sf::Font& font) const;
+
+    bool validateClick(int row, int col);
+    void selectPiece(int row, int col);
+    void clearSelection();
+    void moveSelectedPiece(int row, int col);
+    void updatePromotionMessage(int row, int col, bool wasKing);
+    void finishTurn();
+
     std::string turnMessage() const;
     void drawStatus(sf::RenderTarget& target, const sf::Font& font) const;
     void drawTurnMessage(sf::RenderTarget& target, const sf::Font& font) const;

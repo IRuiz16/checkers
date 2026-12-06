@@ -35,12 +35,38 @@ bool Board::isDarkSquare(int row, int col) const {
 
 bool Board::isValidMove(int fromRow, int fromCol, int toRow, int toCol) const {
     if (!isValidSpaceToMove(fromRow, fromCol, toRow, toCol) ||
-        !isDiagonal(fromRow, fromCol, toRow, toCol)) {
+            !isDiagonal(fromRow, fromCol, toRow, toCol)) {
         return false;
     }
 
-    return std::abs(toRow - fromRow) == 1 ||
-           isValidJump(fromRow, fromCol, toRow, toCol);
+    const bool validJump = isValidJump(fromRow, fromCol, toRow, toCol);
+
+    return validJump ||
+           (std::abs(toRow - fromRow) == 1 &&
+            !mustTakePiece(getPiece(fromRow, fromCol)->getColor()));
+}
+
+bool Board::canSelectPiece(int row, int col, char color) const {
+    const Piece* piece = getPiece(row, col);
+
+    if (piece == nullptr || piece->getColor() != color) {
+        return false;
+    }
+
+    bool canSelect = false;
+
+    if (mustTakePiece(color)) {
+        canSelect = hasJump(row, col);
+    } else {
+        for (int rowOffset : {-1, 1}) {
+            for (int colOffset : {-1, 1}) {
+                if (isValidMove(row, col, row + rowOffset, col + colOffset)) {
+                    canSelect = true;
+                }
+            }
+        }
+    }
+    return canSelect;
 }
 
 bool Board::isValidJump(int fromRow, int fromCol, int toRow, int toCol) const {
@@ -142,29 +168,38 @@ Board::PieceStats Board::getPieceStats(char color) const {
     return stats;
 }
 
-bool Board::isValidSpaceToMove(int fromRow, int fromCol, int toRow, int toCol) const {
+bool Board::isValidSpaceToMove(int fromRow, int fromCol,
+                               int toRow, int toCol) const {
     const bool validStart = fromRow >= 0 && fromRow < boardSize &&
                             fromCol >= 0 && fromCol < boardSize;
 
     const bool validEnd = toRow >= 0 && toRow < boardSize &&
                           toCol >= 0 && toCol < boardSize;
 
-    if (!validStart || !validEnd) {
+    if (!validStart || !validEnd || !grid[fromRow][fromCol]) {
         return false;
     }
 
     const Piece* piece = grid[fromRow][fromCol].get();
-    if (piece == nullptr) {
-        return false;
-    }
-    if (!piece->isKing() &&
-        ((piece->getColor() == 'R' && toRow > fromRow) ||
-         (piece->getColor() == 'W' && toRow < fromRow))) {
-        return false;
-    }
+
+    const bool validDirection = piece->isKing() ||
+                               (piece->getColor() == 'R' && toRow <= fromRow) ||
+                               (piece->getColor() == 'W' && toRow >= fromRow);
 
     const bool emptyDestination = grid[toRow][toCol] == nullptr;
     const bool darkSquare = (toRow + toCol) % 2 != 0;
 
-    return emptyDestination && darkSquare;
+    return validDirection && emptyDestination && darkSquare;
+}
+
+bool Board::mustTakePiece(char color) const {
+    for (int row = 0; row < boardSize; ++row) {
+        for (int col = 0; col < boardSize; ++col) {
+            const Piece* currPiece = getPiece(row, col);
+            if (currPiece != nullptr && currPiece->getColor() == color && hasJump(row, col)) {
+                return true;
+            }
+        }
+    }
+    return false;
 }

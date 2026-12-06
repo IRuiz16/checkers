@@ -93,7 +93,8 @@ void checkMoves() {
     require(red->getRow() == 3 && red->getCol() == 2 && red->getColor() == 'R',
             "Move corrupted piece state");
     require(!board.movePiece(0, 1, 4, 3), "Cannot move along a non-diagonal path");
-    require(board.movePiece(2, 1, 3, 0), "White pieces must also remain movable");
+    require(!board.movePiece(2, 1, 3, 0), "White must capture instead of making an ordinary move");
+    require(board.movePiece(2, 3, 4, 1), "White must be able to take the available capture");
     require(!board.movePiece(3, 2, 4, 1), "Regular pieces cannot move backward");
 
     board.initialize();
@@ -173,6 +174,83 @@ void checkPlayers() {
 
 class GameTests {
 public:
+    static void checkSelectionChanges() {
+        Game game;
+        game.board.initialize();
+        game.makeMove(4, 1);
+        require(game.selectedRow == -1 && game.currentTurn == 0,
+                "An empty-square click without a selection must not change the turn");
+
+        game.makeMove(5, 0);
+        game.makeMove(5, 2);
+        require(game.selectedRow == 5 && game.selectedCol == 2 && game.currentTurn == 0,
+                "A player must be able to switch between movable pieces before moving");
+
+        game.makeMove(2, 1);
+        require(game.selectedRow == 5 && game.selectedCol == 2 &&
+                game.statusMessage == "Red's turn. Select a Red piece.",
+                "Clicking an opponent must preserve the current selection and explain ownership");
+
+        game.makeMove(5, 2);
+        require(game.selectedRow == -1 && game.selectedCol == -1 &&
+                game.currentTurn == 0 && game.statusMessage == "Red's turn.",
+                "Clicking the selected piece before a capture must deselect it");
+
+        game.makeMove(5, 0);
+        game.makeMove(4, 1);
+        require(game.board.getPiece(4, 1) != nullptr && game.currentTurn == 1 &&
+                game.selectedRow == -1 && game.selectedCol == -1,
+                "A normal move must clear the selection and change turns");
+    }
+
+    static void checkForcedCaptures() {
+        Game game;
+        game.board.initialize();
+        for (auto& row : game.board.grid) {
+            for (auto& piece : row) {
+                piece.reset();
+            }
+        }
+        game.board.grid[5][0] = std::make_unique<Piece>(5, 0, 'R');
+        game.board.grid[5][4] = std::make_unique<Piece>(5, 4, 'R');
+        game.board.grid[4][1] = std::make_unique<Piece>(4, 1, 'W');
+        game.board.grid[2][3] = std::make_unique<Piece>(2, 3, 'W');
+        require(game.board.canSelectPiece(5, 0, 'R') &&
+                !game.board.canSelectPiece(5, 4, 'R') &&
+                !game.board.canSelectPiece(4, 1, 'R'),
+                "Only a friendly capturing piece may be selected when capture is available");
+        require(!game.board.isValidMove(5, 4, 4, 5) &&
+                !game.board.isValidMove(5, 0, 4, 1) &&
+                game.board.isValidMove(5, 0, 3, 2),
+                "Mandatory capture must reject ordinary moves and allow jumps");
+        game.makeMove(5, 4);
+        require(game.selectedRow == -1 && game.currentTurn == 0 &&
+                game.statusMessage.find("You must capture a piece if you can; choose another piece") != std::string::npos,
+                "Selecting a noncapturing piece must explain that another choice is required");
+        game.makeMove(5, 0);
+        game.makeMove(5, 4);
+        require(game.selectedRow == 5 && game.selectedCol == 0 && game.currentTurn == 0 &&
+                game.statusMessage.find("You must capture a piece if you can; choose another piece") != std::string::npos,
+                "A rejected piece switch must preserve the capturing piece's selection");
+        game.makeMove(4, 5);
+        require(game.selectedRow == 5 && game.currentTurn == 0 &&
+                game.statusMessage.find("highlighted destination") != std::string::npos,
+                "Rejected destinations must preserve the selection and explain legal choices");
+
+        const sf::Font font("tuffy.ttf");
+        sf::RenderTexture preview({1000, 1200});
+        preview.clear(sf::Color::White);
+        game.board.display(preview, game.selectedRow, game.selectedCol, false, false);
+        game.drawStatus(preview, font);
+        preview.display();
+        require(preview.getTexture().copyToImage().saveToFile("forced-capture-preview.png"),
+                "Could not save forced capture highlights for visual verification");
+        game.makeMove(3, 2);
+        game.makeMove(5, 4);
+        require(game.mustContinueJump && game.selectedRow == 3 && game.selectedCol == 2,
+                "A capture sequence must prevent switching pieces");
+    }
+
     static void checkMoveDirections() {
         struct DirectionCase {
             char color;
@@ -291,9 +369,15 @@ public:
         prepareJumpSequence(game.board);
         require(game.board.movePiece(5, 0, 3, 2) &&
                 game.board.movePiece(3, 2, 1, 4), "Could not prepare promotion captures");
-        require(game.board.movePiece(2, 5, 3, 4), "Could not clear the next white move");
-        require(game.board.movePiece(1, 6, 2, 5) &&
-                game.board.movePiece(0, 5, 1, 6), "Could not clear promotion square");
+        // Set up promotion directly: White has a mandatory capture here, so
+        // ordinary moves cannot be used to arrange this test position.
+        const auto relocate = [&game](int fromRow, int fromCol, int toRow, int toCol) {
+            game.board.grid[toRow][toCol] = std::move(game.board.grid[fromRow][fromCol]);
+            game.board.grid[toRow][toCol]->setPosition(toRow, toCol);
+        };
+        relocate(2, 5, 3, 4);
+        relocate(1, 6, 2, 5);
+        relocate(0, 5, 1, 6);
         game.currentTurn = 0;
         game.makeMove(1, 4);
         game.makeMove(0, 5);
@@ -316,11 +400,12 @@ public:
         require(preview.getTexture().copyToImage().saveToFile("status-preview.png"),
                 "Could not save the rendered status panel for visual verification");
 
-        require(game.board.movePiece(0, 5, 1, 4) &&
-                game.board.movePiece(3, 4, 4, 3) &&
-                game.board.movePiece(2, 5, 3, 6) &&
-                game.board.movePiece(1, 4, 2, 5) &&
-                game.board.movePiece(1, 6, 3, 4), "Could not prepare capture of a king");
+        game.board.initialize();
+        game.board.grid[5][0].reset();
+        game.board.grid[3][2] = std::make_unique<Piece>(3, 2, 'R', true);
+        game.board.grid[0][1].reset();
+        game.board.grid[0][3].reset();
+        require(game.board.movePiece(2, 1, 4, 3), "Could not capture a king");
         require(game.board.getPieceStats('R').kings == 0 &&
                 game.board.getPieceStats('R').captured == 1 &&
                 game.board.getPieceStats('W').captured == 2,
@@ -370,11 +455,11 @@ public:
 
         game.makeMove(1, 4);
         require(game.selectedRow == -1, "Opponent cannot select the capturing player's piece");
-        game.makeMove(1, 0);
-        game.makeMove(2, 1);
-        require(game.currentTurn == 0 && game.board.getPiece(2, 1) != nullptr &&
-                game.board.getPiece(1, 0) == nullptr && !game.mustContinueJump,
-                "Opponent must be able to take a normal turn after the sequence");
+        game.makeMove(0, 5);
+        game.makeMove(2, 3);
+        require(game.currentTurn == 0 && game.board.getPiece(2, 3) != nullptr &&
+                game.board.getPiece(0, 5) == nullptr && !game.mustContinueJump,
+                "Opponent must take its available capture after the sequence");
     }
 };
 
@@ -382,6 +467,8 @@ int main() {
     checkMoves();
     checkCaptures();
     GameTests::checkMoveDirections();
+    GameTests::checkSelectionChanges();
+    GameTests::checkForcedCaptures();
     GameTests::checkMultipleJumps();
     GameTests::checkStatusMessages();
     GameTests::checkWinner();

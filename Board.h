@@ -20,7 +20,9 @@ public:
     };
 
     void initialize();
-    void display(sf::RenderWindow& window, int selectedRow, int selectedCol) const;
+    void display(sf::RenderTarget& window, int selectedRow, int selectedCol,
+                 bool mustContinueJump, bool gameOver) const;
+    bool canSelectPiece(int row, int col, char color) const;
     bool isValidMove(int fromRow, int fromCol, int toRow, int toCol) const;
     bool isValidJump(int fromRow, int fromCol, int toRow, int toCol) const;
     bool hasJump(int row, int col) const;
@@ -45,12 +47,14 @@ private:
     static bool isDiagonal(int fromRow, int fromCol, int toRow, int toCol);
     bool isDarkSquare(int row, int col) const;
     bool isValidSpaceToMove(int fromRow, int fromCol, int toRow, int toCol) const;
+    bool mustTakePiece(char color) const;
     void loadBoardTexture();
     void initializePieces();
-    void drawBoard(sf::RenderWindow& window) const;
-    void drawHighlight(sf::RenderWindow& window, int selectedRow, int selectedCol) const;
-    void drawPieces(sf::RenderWindow& window, int selectedRow, int selectedCol) const;
-    void drawPiece(sf::RenderWindow& window, const Piece* piece, bool isSelected) const;
+    void drawBoard(sf::RenderTarget& window) const;
+    void drawHighlight(sf::RenderTarget& window, int selectedRow, int selectedCol,
+        bool mustContinueJump, bool gameOver) const;
+    void drawPieces(sf::RenderTarget& window, int selectedRow, int selectedCol) const;
+    void drawPiece(sf::RenderTarget& window, const Piece* piece, bool isSelected) const;
     void setPieceAppearance(sf::CircleShape& circle, char color, bool isSelected) const;
 };
 
