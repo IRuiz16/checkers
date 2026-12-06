@@ -163,6 +163,7 @@ void Game::drawTurnMessage(sf::RenderTarget& target, const sf::Font& font) const
         warning.setFillColor(sf::Color::White);
         if (message == "You must capture a piece if you can; choose another piece") {
             warning.setStyle(sf::Text::Bold);
+            warning.setFillColor(sf::Color::Red);
         }
         target.draw(warning);
     }
